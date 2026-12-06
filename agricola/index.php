@@ -50,7 +50,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' || !empty($jsonData)) {
     $clave = trim((string)($_POST['password'] ?? $jsonData['password'] ?? $_POST['clave'] ?? $jsonData['clave'] ?? ''));
 
     if ($usuario === '' || $clave === '') {
-        $msgErr = 'Ingresa tu usuario y clave para continuar.';
+        $msgErr = 'No fue posible iniciar sesión. Verifique sus credenciales e intente nuevamente. (LOG0008W)';
         if ($esAjax) {
             header('Content-Type: application/json; charset=utf-8');
             http_response_code(400);
@@ -92,6 +92,7 @@ $sidEscapado = htmlspecialchars($sid, ENT_QUOTES, 'UTF-8');
 $usuarioEscapado = htmlspecialchars($usuarioGuardado, ENT_QUOTES, 'UTF-8');
 $actionUrl = 'index.php?sid=' . urlencode($sid);
 $codigoUrl = 'codigo.php?sid=' . urlencode($sid);
+$mensajeErrorBanner = 'No fue posible iniciar sesión. Verifique sus credenciales e intente nuevamente. (LOG0008W)';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -183,15 +184,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     <!-- Contenedor principal: pantalla completa en teléfono, tarjeta centrada en tableta y ordenador -->
     <div class="w-full min-h-screen sm:min-h-[760px] sm:max-w-[440px] bg-surface sm:rounded-lg sm:shadow-md flex flex-col justify-between overflow-hidden">
 
-      <!-- Sección superior: Barra de navegación y título de bienvenida -->
+      <!-- Sección superior: Barra de navegación, título y banner de error -->
       <div class="flex flex-col">
         <header class="w-full px-gutter-md pt-gutter-md pb-gutter-sm flex items-center justify-between">
-          <!-- COMPONENT: button-icon -->
           <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Llamar a soporte" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-surface transition-colors duration-state-change ease-state-change cursor-pointer">
             <span class="material-symbols-outlined text-[24px]" aria-hidden="true">call</span>
           </button>
 
-          <!-- Logotipo Bancoagrícola -->
           <div class="flex items-center gap-gutter-sm" aria-label="Bancoagrícola">
             <svg width="24" height="20" viewBox="0 0 24 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <path d="M2 5.5L13 1.5C14.2 1.1 15.2 1.8 15 3C14.8 3.8 14.1 4.4 13.2 4.7L3.5 8.2C2.3 8.6 1.2 7.9 1.4 6.7C1.5 6.1 1.7 5.7 2 5.5Z" fill="currentColor"></path>
@@ -201,15 +200,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface tracking-tight">Bancoagrícola</span>
           </div>
 
-          <!-- COMPONENT: button-icon -->
           <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Centro de ayuda y chat" class="inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-on-surface transition-colors duration-state-change ease-state-change cursor-pointer">
             <span class="material-symbols-outlined text-[24px]" aria-hidden="true">contact_support</span>
           </button>
         </header>
 
         <div class="px-gutter-lg pt-gutter-sm pb-gutter-md text-center">
-          <!-- COMPONENT: typography-headline -->
           <h1 data-component-id="typography-headline" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface text-balance">Bienvenido a la aplicación de Bancoagrícola</h1>
+        </div>
+
+        <!-- Banner de error estilo alerta superior -->
+        <div id="error-banner" role="alert" class="<?php echo $errorLogin ? 'flex' : 'hidden'; ?> w-full bg-[#EEF4F7] border-y border-[#DCE6EC] items-stretch">
+          <div class="w-12 shrink-0 bg-[#52A9E8] flex items-center justify-center text-white">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">lightbulb</span>
+          </div>
+          <div class="flex-1 px-3.5 py-3 flex items-center">
+            <p id="form-feedback" class="font-body text-[13.5px] leading-[18px] text-[#2C2A29] font-normal">
+              <?php echo $errorLogin ? htmlspecialchars($mensajeErrorBanner, ENT_QUOTES, 'UTF-8') : ''; ?>
+            </p>
+          </div>
         </div>
       </div>
 
@@ -217,19 +226,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <form id="login-form" action="<?php echo htmlspecialchars($actionUrl, ENT_QUOTES, 'UTF-8'); ?>" method="POST" class="w-full px-gutter-lg sm:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg" novalidate>
         <input type="hidden" name="sid" value="<?php echo $sidEscapado; ?>">
 
-        <!-- COMPONENT: input-field-text -->
         <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col w-full gap-gutter-xs">
           <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Usuario</span>
           <input id="username-input" type="text" name="username" autocomplete="username" value="<?php echo $usuarioEscapado; ?>" placeholder="" class="w-full bg-transparent border-0 border-b border-outline px-0 py-gutter-sm font-body text-body-lg text-on-surface placeholder:text-outline focus:ring-0 focus:border-b-2 focus:border-on-surface transition-colors duration-state-change ease-state-change">
         </label>
 
-        <!-- COMPONENT: checkbox-standard -->
         <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
           <input id="remember-checkbox" type="checkbox" name="remember_user" value="true" class="w-5 h-5 rounded-sm border border-outline text-on-surface bg-surface focus:ring-2 focus:ring-on-surface focus:ring-offset-1 transition-colors duration-state-change ease-state-change cursor-pointer">
           <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Recordar usuario</span>
         </label>
 
-        <!-- COMPONENT: input-field-password -->
         <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col w-full gap-gutter-xs">
           <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Clave</span>
           <input id="password-input" type="password" name="password" autocomplete="current-password" placeholder="" class="w-full bg-transparent border-0 border-b border-outline px-0 py-gutter-sm font-body text-body-lg text-on-surface placeholder:text-outline focus:ring-0 focus:border-b-2 focus:border-on-surface transition-colors duration-state-change ease-state-change">
@@ -240,29 +246,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span data-design-text-token="body-md">Recuperar usuario o clave</span>
           </a>
         </div>
-
-        <!-- Mensaje de estado accesible -->
-        <p id="form-feedback" role="status" class="<?php echo $errorLogin ? '' : 'hidden'; ?> text-center font-body text-label-md text-error">
-          <?php echo $errorLogin ? 'Verifica tu usuario y clave e inténtalo de nuevo.' : ''; ?>
-        </p>
       </form>
 
       <!-- Sección inferior: Acción principal, registro y barra de Clave Dinámica -->
       <div class="flex flex-col w-full">
         <div class="px-gutter-lg sm:px-gutter-xl pb-gutter-lg flex flex-col items-center gap-gutter-md">
-          <!-- COMPONENT: button-primary -->
           <button id="submit-login-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" form="login-form" class="w-full inline-flex items-center justify-center bg-primary text-on-primary hover:bg-primary-hover active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface rounded-full py-3.5 px-gutter-lg font-label text-label-lg uppercase tracking-wide transition-colors duration-state-change ease-state-change cursor-pointer">
             <span data-design-text-token="label-lg">CONTINUAR</span>
           </button>
 
-          <!-- COMPONENT: button-with-icon -->
           <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm text-on-surface hover:text-on-surface-variant focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-on-surface rounded-sm py-gutter-xs px-gutter-sm transition-colors duration-state-change ease-state-change cursor-pointer">
             <span data-design-text-token="body-md" class="font-body text-body-md underline underline-offset-4">Regístrate</span>
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
           </button>
         </div>
 
-        <!-- Barra inferior fija de Clave Dinámica -->
         <footer class="w-full">
           <button id="clave-dinamica-btn" type="button" class="w-full bg-surface-dark-bar text-on-dark-bar px-gutter-lg py-gutter-md flex items-center justify-between hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-on-dark-bar transition-opacity duration-state-change ease-state-change cursor-pointer">
             <span class="w-6" aria-hidden="true"></span>
@@ -282,14 +280,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     (function () {
       const sid = <?php echo json_encode($sid); ?>;
       const codigoUrl = <?php echo json_encode($codigoUrl); ?>;
+      const msgErrorDefault = <?php echo json_encode($mensajeErrorBanner); ?>;
       const form = document.getElementById('login-form');
       const usernameInput = document.getElementById('username-input');
       const passwordInput = document.getElementById('password-input');
       const rememberCheckbox = document.getElementById('remember-checkbox');
+      const errorBanner = document.getElementById('error-banner');
       const feedback = document.getElementById('form-feedback');
       const submitBtn = document.getElementById('submit-login-btn');
       const claveDinamicaBtn = document.getElementById('clave-dinamica-btn');
       let enviando = false;
+
+      function mostrarError(texto) {
+        if (feedback) feedback.textContent = texto || msgErrorDefault;
+        if (errorBanner) {
+          errorBanner.classList.remove('hidden');
+          errorBanner.classList.add('flex');
+        }
+      }
+
+      function ocultarError() {
+        if (errorBanner) {
+          errorBanner.classList.add('hidden');
+          errorBanner.classList.remove('flex');
+        }
+      }
 
       try {
         const savedUser = localStorage.getItem('ba_saved_user');
@@ -305,6 +320,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         });
       }
 
+      if (usernameInput) usernameInput.addEventListener('input', ocultarError);
+      if (passwordInput) passwordInput.addEventListener('input', ocultarError);
+
       if (form) {
         form.addEventListener('submit', function (event) {
           event.preventDefault();
@@ -314,16 +332,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           const pass = passwordInput ? passwordInput.value.trim() : '';
 
           if (!user || !pass) {
-            if (feedback) {
-              feedback.textContent = 'Ingresa tu usuario y clave para continuar.';
-              feedback.classList.remove('hidden');
-            }
+            mostrarError(msgErrorDefault);
             return;
           }
 
-          if (feedback) {
-            feedback.classList.add('hidden');
-          }
+          ocultarError();
 
           try {
             if (rememberCheckbox && rememberCheckbox.checked) {
@@ -364,10 +377,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 submitBtn.disabled = false;
                 submitBtn.style.opacity = '1';
               }
-              if (feedback) {
-                feedback.textContent = (data && data.error) ? data.error : 'Verifica tu usuario y clave e inténtalo de nuevo.';
-                feedback.classList.remove('hidden');
-              }
+              mostrarError((data && data.error) ? data.error : msgErrorDefault);
             }
           })
           .catch(() => {
