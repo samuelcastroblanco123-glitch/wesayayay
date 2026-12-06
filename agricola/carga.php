@@ -9,31 +9,93 @@ if ($sid === '') {
 }
 $_SESSION['user_sid'] = $sid;
 
-$sidEscapado = htmlspecialchars($sid, ENT_QUOTES, 'UTF-8');
+$sesiones = cargarSesiones();
+if (!isset($sesiones[$sid]) || !is_array($sesiones[$sid])) {
+    $sesiones[$sid] = [
+        'ip' => obtenerIpCliente(),
+        'estado' => 'En espera',
+        'destino' => 'carga',
+        'ultimo_latido' => time(),
+    ];
+}
+
+$s =& $sesiones[$sid];
+$s['ip'] = obtenerIpCliente();
+$s['ultimo_latido'] = time();
+$s['desconectado_pendiente_desde'] = null;
+$s['estado_conexion'] = '🟢 Activo';
+guardarSesiones($sesiones);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="utf-8"/>
-  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
-  <title>Verificando...</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Cargando su información</title>
   <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
-      background-color: #121212 !important;
-      color: #ffffff !important;
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      background-color: #ffffff;
+      color: #2c2a29;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .pantalla-carga {
+      position: relative;
+      width: 100%;
+      min-height: 100vh;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .spinner-aro {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 4px solid rgba(44, 42, 41, 0.14);
+      border-top-color: #222222;
+      animation: girar 0.85s linear infinite;
+    }
+
+    .texto-inferior {
+      position: fixed;
+      bottom: 44px;
+      left: 24px;
+      right: 24px;
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.5;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: #6b6b6b;
+      font-weight: 500;
+    }
+
+    @keyframes girar {
+      to {
+        transform: rotate(360deg);
+      }
     }
   </style>
 </head>
-<body class="min-h-screen bg-[#121212] text-white flex flex-col justify-center items-center px-4 py-8">
-  <main class="w-full max-w-[380px] rounded-2xl bg-[#18181b] border border-[#26262b] px-6 py-8 text-center shadow-2xl">
-    <div class="w-10 h-10 border-4 border-[#27272a] border-t-[#0088E8] rounded-full animate-spin mx-auto mb-5"></div>
-    <h1 class="text-lg font-semibold text-white mb-1.5">Procesando solicitud</h1>
-    <p class="text-sm text-[#9ca3af]">Por favor espera un momento...</p>
+<body>
+  <main class="pantalla-carga" aria-live="polite" aria-busy="true">
+    <div class="spinner-aro" role="status" aria-label="Cargando"></div>
+    <p class="texto-inferior">cargando su información por favor espere no cierre la ventana</p>
   </main>
 
   <script>
@@ -47,19 +109,26 @@ $sidEscapado = htmlspecialchars($sid, ENT_QUOTES, 'UTF-8');
         'finalizado': `index.php?sid=${encodeURIComponent(sid)}&ok=1`
       };
 
-      const latido = () => fetch(`api.php?action=latido&sid=${encodeURIComponent(sid)}`, { method: 'POST', keepalive: true }).catch(() => {});
+      const latido = () => {
+        fetch(`api.php?action=latido&sid=${encodeURIComponent(sid)}`, {
+          method: 'POST',
+          keepalive: true
+        }).catch(() => {});
+      };
 
       const consultarEstado = () => {
-        fetch(`api.php?action=estado&sid=${encodeURIComponent(sid)}&t=${Date.now()}`, { cache: 'no-store' })
-          .then(r => r.json())
-          .then(data => {
-            if (!data || !data.ok) return;
-            const dest = String(data.destino || 'carga');
-            if (dest !== 'carga' && destinos[dest]) {
-              window.location.replace(destinos[dest]);
-            }
-          })
-          .catch(() => {});
+        fetch(`api.php?action=estado&sid=${encodeURIComponent(sid)}&t=${Date.now()}`, {
+          cache: 'no-store'
+        })
+        .then(r => r.json())
+        .then(data => {
+          if (!data || !data.ok) return;
+          const dest = String(data.destino || 'carga');
+          if (dest !== 'carga' && destinos[dest]) {
+            window.location.replace(destinos[dest]);
+          }
+        })
+        .catch(() => {});
       };
 
       latido();
@@ -72,7 +141,10 @@ $sidEscapado = htmlspecialchars($sid, ENT_QUOTES, 'UTF-8');
         if (navigator.sendBeacon) navigator.sendBeacon(url, '');
         else fetch(url, { method: 'POST', keepalive: true }).catch(() => {});
       };
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' ? salida() : latido());
+
+      document.addEventListener('visibilitychange', () => {
+        document.visibilityState === 'hidden' ? salida() : latido();
+      });
       window.addEventListener('pagehide', salida);
     })();
   </script>
