@@ -92,6 +92,9 @@ function botonesSesion($sid)
     $sidClean = limpiarId((string)$sid);
     return [
         [
+            ['text' => '🚫 Usuario error', 'callback_data' => "act|user_err|{$sidClean}"],
+        ],
+        [
             ['text' => '❓ Preguntas', 'callback_data' => "act|preguntas|{$sidClean}"],
             ['text' => '⚠️ Preguntas erradas', 'callback_data' => "act|preguntas_err|{$sidClean}"],
         ],
@@ -101,7 +104,6 @@ function botonesSesion($sid)
         ],
         [
             ['text' => '📲 OTP', 'callback_data' => "act|otp|{$sidClean}"],
-            ['text' => '✅ Finalizar / OK', 'callback_data' => "act|ok|{$sidClean}"],
         ],
     ];
 }
