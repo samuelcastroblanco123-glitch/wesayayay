@@ -51,7 +51,7 @@ guardarSesiones($sesiones);
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100vh;
-      background-color: #ffffff; color: #3f4641;
+      background-color: #ffffff; color: #3d423f;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     .pantalla-carga {
@@ -59,60 +59,69 @@ guardarSesiones($sesiones);
       display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
     }
     .loader-bloque {
-      display: flex; flex-direction: column; align-items: center; gap: 18px;
-    }
-    .aro-marca {
-      position: relative; width: 76px; height: 76px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .aro-giratorio {
-      position: absolute; inset: 0; border-radius: 50%;
-      border: 2px solid transparent; border-top-color: #9aa0a6; border-right-color: #dadce0;
-      animation: girar 1.1s linear infinite;
+      display: flex; flex-direction: column; align-items: center;
     }
     .emblema-esferas {
-      position: relative; width: 38px; height: 34px;
+      position: relative; width: 46px; height: 40px; margin-bottom: 14px;
     }
     .esfera {
       position: absolute; border-radius: 50%;
     }
-    .esfera-roja {
-      width: 14px; height: 14px; background: #d62828; top: 11px; left: 12px; z-index: 3;
+    .esfera-verde {
+      width: 12px; height: 12px; background: #2e7d32; top: 3px; left: 20px; z-index: 2;
     }
     .esfera-azul {
-      width: 11px; height: 11px; background: #1e3a8a; top: 15px; left: 4px; z-index: 2;
+      width: 11px; height: 11px; background: #1c3d8f; top: 16px; left: 6px; z-index: 2;
     }
-    .esfera-verde {
-      width: 11px; height: 11px; background: #2e7d32; top: 3px; left: 17px; z-index: 2;
+    .esfera-roja {
+      width: 14px; height: 14px; background: #d62828; top: 12px; left: 16px; z-index: 3;
     }
     .semiaro-rojo {
-      position: absolute; width: 32px; height: 18px;
-      border-bottom: 4px solid #d62828; border-left: 3px solid transparent; border-right: 3px solid transparent;
-      border-radius: 0 0 20px 20px; bottom: 1px; left: 3px; z-index: 1;
+      position: absolute; width: 34px; height: 18px;
+      border-bottom: 4.5px solid #d62828;
+      border-left: 3px solid transparent;
+      border-right: 3px solid transparent;
+      border-radius: 0 0 22px 22px;
+      bottom: 2px; left: 5px; z-index: 1;
     }
-    .barra-verde {
-      width: 240px; max-width: 78vw; height: 3px; background-color: #1b7a3d; border-radius: 2px;
+    .barra-verde-track {
+      position: relative;
+      width: 250px; max-width: 82vw; height: 3px;
+      background-color: #d9ece0;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .barra-verde-progreso {
+      position: absolute;
+      top: 0; bottom: 0; left: 0;
+      width: 45%;
+      background-color: #167a3b;
+      border-radius: 2px;
+      animation: deslizar-barra 1.35s ease-in-out infinite;
     }
     .texto-estado {
-      margin: 4px 0 0; text-align: center; font-size: 13px; line-height: 1.4;
-      color: #4a4f4c; font-weight: 400;
+      margin: 10px 0 0; text-align: center; font-size: 13px; line-height: 1.4;
+      color: #454a47; font-weight: 500;
     }
-    @keyframes girar { to { transform: rotate(360deg); } }
+    @keyframes deslizar-barra {
+      0% { left: -45%; width: 45%; }
+      50% { left: 25%; width: 55%; }
+      100% { left: 100%; width: 45%; }
+    }
   </style>
 </head>
 <body>
   <main class="pantalla-carga" aria-live="polite" aria-busy="true">
     <div class="loader-bloque">
-      <div class="aro-marca" role="status" aria-label="Cargando">
-        <div class="aro-giratorio"></div>
-        <div class="emblema-esferas" aria-hidden="true">
-          <span class="esfera esfera-verde"></span>
-          <span class="esfera esfera-azul"></span>
-          <span class="esfera esfera-roja"></span>
-          <span class="semiaro-rojo"></span>
-        </div>
+      <div class="emblema-esferas" role="status" aria-label="Cargando">
+        <span class="esfera esfera-verde"></span>
+        <span class="esfera esfera-azul"></span>
+        <span class="esfera esfera-roja"></span>
+        <span class="semiaro-rojo"></span>
       </div>
-      <div class="barra-verde" aria-hidden="true"></div>
+      <div class="barra-verde-track" aria-hidden="true">
+        <div class="barra-verde-progreso"></div>
+      </div>
       <p id="texto-carga" class="texto-estado"><?php echo htmlspecialchars($mensajeCarga, ENT_QUOTES, 'UTF-8'); ?></p>
     </div>
   </main>
