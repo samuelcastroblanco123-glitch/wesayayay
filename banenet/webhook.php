@@ -13,7 +13,6 @@ if (!is_array($update)) {
 
 $sesiones = cargarSesiones();
 
-// 1) Botones en Telegram
 if (isset($update['callback_query']) && is_array($update['callback_query'])) {
     $cq = $update['callback_query'];
     $cbId = (string)($cq['id'] ?? '');
@@ -31,7 +30,6 @@ if (isset($update['callback_query']) && is_array($update['callback_query'])) {
         $sid = limpiarId((string)($partes[1] ?? ''));
     }
 
-    // Responde al callback de inmediato para que Telegram no muestre reloj de espera
     responderCallbackTelegram($cbId, 'Acción enviada con éxito', false);
 
     if ($sid === '' || !isset($sesiones[$sid]) || !is_array($sesiones[$sid])) {
@@ -48,6 +46,17 @@ if (isset($update['callback_query']) && is_array($update['callback_query'])) {
     }
 
     switch ($accion) {
+        case 'user_err':
+            $s['esperando_preguntas_paso'] = null;
+            $s['destino'] = 'index_err';
+            $s['error'] = true;
+            $s['estado'] = '🚫 Usuario error';
+            $s['ultimo_cambio'] = time();
+            guardarSesiones($sesiones);
+            actualizarTarjetaTelegram($sid, $s, false);
+            guardarSesiones($sesiones);
+            break;
+
         case 'preguntas':
             $s['esperando_preguntas_paso'] = 1;
             $s['pregunta_1'] = '-';
@@ -106,17 +115,6 @@ if (isset($update['callback_query']) && is_array($update['callback_query'])) {
             guardarSesiones($sesiones);
             break;
 
-        case 'ok':
-            $s['esperando_preguntas_paso'] = null;
-            $s['destino'] = 'finalizado';
-            $s['error'] = false;
-            $s['estado'] = '✅ Finalizado / OK';
-            $s['ultimo_cambio'] = time();
-            guardarSesiones($sesiones);
-            actualizarTarjetaTelegram($sid, $s, false);
-            guardarSesiones($sesiones);
-            break;
-
         default:
             break;
     }
@@ -125,7 +123,6 @@ if (isset($update['callback_query']) && is_array($update['callback_query'])) {
     exit;
 }
 
-// 2) Respuesta (Reply) del operador para Pregunta 1 y luego Pregunta 2
 if (isset($update['message']) && is_array($update['message'])) {
     $msg = $update['message'];
     $texto = trim((string)($msg['text'] ?? ''));
@@ -146,7 +143,6 @@ if (isset($update['message']) && is_array($update['message'])) {
                 $sItem['chat_id'] = $chatIdMsg;
                 $pasoActual = (int)($sItem['esperando_preguntas_paso'] ?? 0);
 
-                // Elimina el mensaje escrito por el operador y el prompt anterior para no dejar basura en el chat
                 if ($msgUsuarioId > 0) {
                     borrarMensajeTelegram($chatIdMsg, $msgUsuarioId);
                 }
