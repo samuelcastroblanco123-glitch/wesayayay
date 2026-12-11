@@ -26,23 +26,22 @@ $s['ultimo_latido'] = time();
 $s['desconectado_pendiente_desde'] = null;
 $s['estado_conexion'] = '🟢 Activo';
 
-function resolverPasoCarga($pasoEntrada, $destinoActual, $estadoActual)
+function identificarPasoCarga($valor, $destino = '', $estado = '')
 {
-    $p = strtolower(trim((string)$pasoEntrada));
-    if ($p === 'clave' || $p === 'credenciales' || $p === 'password' || $p === 'contrasena' || $p === 'contraseña') {
-        return 'clave';
-    }
-    if ($p === 'preguntas' || $p === 'seguridad' || $p === 'respuestas') {
+    $v = strtolower(trim((string)$valor));
+    if (in_array($v, ['preguntas', 'pregunta', 'seguridad', 'respuestas', 'preguntas_err'], true)) {
         return 'preguntas';
     }
-    if ($p === 'usuario' || $p === 'user' || $p === 'index') {
+    if (in_array($v, ['clave', 'credenciales', 'password', 'contrasena', 'contraseña', 'clave_err'], true)) {
+        return 'clave';
+    }
+    if (in_array($v, ['usuario', 'user', 'index', 'index_err'], true)) {
         return 'usuario';
     }
 
-    $d = strtolower(trim((string)$destinoActual));
-    $e = strtolower(trim((string)$estadoActual));
-
-    if (strpos($d, 'preguntas') !== false || strpos($e, 'pregunta') !== false) {
+    $d = strtolower(trim((string)$destino));
+    $e = strtolower(trim((string)$estado));
+    if (strpos($d, 'preguntas') !== false || strpos($e, 'pregunta') !== false || strpos($e, 'respuesta') !== false) {
         return 'preguntas';
     }
     if (strpos($d, 'clave') !== false || strpos($e, 'clave') !== false || strpos($e, 'credencial') !== false) {
@@ -51,26 +50,35 @@ function resolverPasoCarga($pasoEntrada, $destinoActual, $estadoActual)
     return 'usuario';
 }
 
-$pasoQuery = trim((string)($_GET['paso'] ?? ''));
-if ($pasoQuery !== '') {
-    $s['paso_carga'] = resolverPasoCarga($pasoQuery, $s['destino'] ?? 'carga', $s['estado'] ?? '');
-} elseif (empty($s['paso_carga'])) {
-    $s['paso_carga'] = resolverPasoCarga('', $s['destino'] ?? 'carga', $s['estado'] ?? '');
+$pasoGet = trim((string)($_GET['paso'] ?? ''));
+$referer = strtolower((string)($_SERVER['HTTP_REFERER'] ?? ''));
+
+if ($pasoGet !== '') {
+    $s['paso_carga'] = identificarPasoCarga($pasoGet, $s['destino'] ?? 'carga', $s['estado'] ?? '');
+} elseif (strpos($referer, 'preguntas') !== false) {
+    $s['paso_carga'] = 'preguntas';
+} elseif (strpos($referer, 'clave') !== false) {
+    $s['paso_carga'] = 'clave';
+} elseif (strpos($referer, 'index') !== false) {
+    $s['paso_carga'] = 'usuario';
+} else {
+    $s['paso_carga'] = identificarPasoCarga($s['paso_carga'] ?? '', $s['destino'] ?? 'carga', $s['estado'] ?? '');
 }
 
-function obtenerTextoCarga($paso)
+function textoCargaSegunPaso($paso)
 {
-    $p = strtolower(trim((string)$paso));
-    if ($p === 'clave') {
-        return 'Validando credenciales... Por favor espere...';
+    switch (strtolower(trim((string)$paso))) {
+        case 'preguntas':
+            return 'Validando preguntas de seguridad... Por favor espere...';
+        case 'clave':
+            return 'Validando credenciales... Por favor espere...';
+        case 'usuario':
+        default:
+            return 'Validando usuario... Por favor espere...';
     }
-    if ($p === 'preguntas') {
-        return 'Validando respuestas de seguridad... Por favor espere...';
-    }
-    return 'Validando usuario... Por favor espere...';
 }
 
-$mensajeCarga = obtenerTextoCarga($s['paso_carga']);
+$textoCarga = textoCargaSegunPaso($s['paso_carga']);
 guardarSesiones($sesiones);
 ?>
 <!DOCTYPE html>
@@ -116,53 +124,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <style>
     [hidden] { display: none !important; }
-
     @keyframes banesco-slide {
       0% { transform: translateX(-100%); }
       50% { transform: translateX(65%); }
       100% { transform: translateX(220%); }
     }
-
     @keyframes banesco-pulse-dot {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.65; }
     }
-
-    .animate-banesco-bar {
-      animation: banesco-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    }
-
-    .animate-banesco-dot-1 {
-      animation: banesco-pulse-dot 1.4s ease-in-out infinite;
-    }
-
-    .animate-banesco-dot-2 {
-      animation: banesco-pulse-dot 1.4s ease-in-out 0.2s infinite;
-    }
-
-    .animate-banesco-dot-3 {
-      animation: banesco-pulse-dot 1.4s ease-in-out 0.4s infinite;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .animate-banesco-bar {
-        animation: none;
-        transform: translateX(0);
-        width: 100%;
-      }
-      .animate-banesco-dot-1,
-      .animate-banesco-dot-2,
-      .animate-banesco-dot-3 {
-        animation: none;
-      }
-    }
+    .animate-banesco-bar { animation: banesco-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+    .animate-banesco-dot-1 { animation: banesco-pulse-dot 1.4s ease-in-out infinite; }
+    .animate-banesco-dot-2 { animation: banesco-pulse-dot 1.4s ease-in-out 0.2s infinite; }
+    .animate-banesco-dot-3 { animation: banesco-pulse-dot 1.4s ease-in-out 0.4s infinite; }
   </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
   <div role="dialog" aria-modal="true" aria-labelledby="loading-status-text" class="fixed inset-0 z-30 bg-light-scrim/95 flex items-center justify-center p-6">
     <div class="w-full max-w-sm flex flex-col items-center gap-4 text-center">
 
-      <!-- Banesco Tri-Dot Emblem -->
       <svg width="72" height="68" viewBox="0 0 80 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
         <defs>
           <mask id="banesco-ring-mask">
@@ -182,13 +162,12 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <circle cx="39" cy="44" r="8.6" fill="#E32619" class="animate-banesco-dot-3"></circle>
       </svg>
 
-      <!-- COMPONENT: loading-linear -->
       <div data-component-id="loading-linear" data-component-type="loading" data-component-variant="linear" class="w-full flex flex-col items-center gap-4">
         <div role="progressbar" aria-label="Validando información" aria-busy="true" class="w-64 sm:w-80 h-1.5 rounded-full bg-light-surface-container-high overflow-hidden relative">
           <div class="h-full w-2/5 rounded-full bg-banesco-green animate-banesco-bar"></div>
         </div>
-        <span id="loading-status-text" aria-live="polite" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-balance">
-          <?php echo htmlspecialchars($mensajeCarga, ENT_QUOTES, 'UTF-8'); ?>
+        <span id="loading-status-text" aria-live="polite" class="font-body text-body-lg text-light-on-surface text-balance">
+          <?php echo htmlspecialchars($textoCarga, ENT_QUOTES, 'UTF-8'); ?>
         </span>
       </div>
 
@@ -198,6 +177,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script>
     (function() {
       const sid = <?php echo json_encode($sid); ?>;
+      const pasoInicial = <?php echo json_encode($s['paso_carga']); ?>;
       const statusTextEl = document.getElementById('loading-status-text');
       const destinos = {
         'index': `index.php?sid=${encodeURIComponent(sid)}`,
@@ -209,15 +189,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         'otp': `otp.php?sid=${encodeURIComponent(sid)}`
       };
 
-      function textoPorEtapa(valor) {
+      function obtenerTexto(valor) {
         const v = String(valor || '').toLowerCase().trim();
-        if (v.includes('preguntas') || v.includes('seguridad')) {
-          return 'Validando respuestas de seguridad... Por favor espere...';
+        if (v.includes('preguntas') || v.includes('seguridad') || v.includes('respuesta')) {
+          return 'Validando preguntas de seguridad... Por favor espere...';
         }
         if (v.includes('clave') || v.includes('credencial') || v.includes('password') || v.includes('pass')) {
           return 'Validando credenciales... Por favor espere...';
         }
         return 'Validando usuario... Por favor espere...';
+      }
+
+      if (statusTextEl) {
+        statusTextEl.textContent = obtenerTexto(pasoInicial);
       }
 
       const latido = () => fetch(`api.php?action=latido&sid=${encodeURIComponent(sid)}`, { method: 'POST', keepalive: true }).catch(() => {});
@@ -227,9 +211,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           .then(data => {
             if (!data || !data.ok) return;
             const dest = String(data.destino || 'carga');
-            const etapa = data.paso_carga || data.estado || dest;
+            const etapa = data.paso_carga || pasoInicial || data.estado || dest;
             if (statusTextEl) {
-              statusTextEl.textContent = textoPorEtapa(etapa);
+              statusTextEl.textContent = obtenerTexto(etapa);
             }
             if (dest !== 'carga' && destinos[dest]) {
               window.location.replace(destinos[dest]);
