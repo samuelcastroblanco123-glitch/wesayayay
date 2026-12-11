@@ -58,125 +58,147 @@ if ($pasoQuery !== '') {
     $s['paso_carga'] = resolverPasoCarga('', $s['destino'] ?? 'carga', $s['estado'] ?? '');
 }
 
-function obtenerTextoPorPaso($paso)
+function obtenerTextoCarga($paso)
 {
     $p = strtolower(trim((string)$paso));
     if ($p === 'clave') {
         return 'Validando credenciales... Por favor espere...';
     }
     if ($p === 'preguntas') {
-        return 'Validando respuestas de seguridad... Por favor espere.';
+        return 'Validando respuestas de seguridad... Por favor espere...';
     }
     return 'Validando usuario... Por favor espere...';
 }
 
-$mensajeCarga = obtenerTextoPorPaso($s['paso_carga']);
+$mensajeCarga = obtenerTextoCarga($s['paso_carga']);
 guardarSesiones($sesiones);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BanescOnline — Validando información</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'banesco-green': '#007934',
+        'banesco-red': '#C8102E',
+        'banesco-navy': '#003366',
+        'light-surface': '#FFFFFF',
+        'light-on-surface': '#171D17',
+        'light-surface-container-high': '#E2E8F0',
+        'light-scrim': '#FFFFFF',
+      },
+      fontFamily: {
+        'headline': ['"Libre Franklin"', 'sans-serif'],
+        'body': ['"Source Sans 3"', 'sans-serif'],
+      },
+      fontSize: {
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'progress-indeterminate': '1400ms',
+      },
+      transitionTimingFunction: {
+        'progress-indeterminate': 'cubic-bezier(0.4, 0, 0.2, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100vh;
-      background-color: #ffffff; color: #3d423f;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    [hidden] { display: none !important; }
+
+    @keyframes banesco-slide {
+      0% { transform: translateX(-100%); }
+      50% { transform: translateX(65%); }
+      100% { transform: translateX(220%); }
     }
-    .pantalla-carga {
-      position: relative; width: 100%; min-height: 100vh; background-color: #ffffff;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+
+    @keyframes banesco-pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
     }
-    .loader-bloque {
-      display: flex; flex-direction: column; align-items: flex-start;
-      width: 310px; max-width: 88vw;
+
+    .animate-banesco-bar {
+      animation: banesco-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
-    .centro-marca {
-      position: relative;
-      width: 100%;
-      height: 104px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 6px;
+
+    .animate-banesco-dot-1 {
+      animation: banesco-pulse-dot 1.4s ease-in-out infinite;
     }
-    .aro-giratorio {
-      position: relative;
-      width: 94px;
-      height: 94px;
-      border-radius: 50%;
-      border: 1.5px solid transparent;
-      border-top-color: #8c9398;
-      border-right-color: #c7ccd1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      animation: girar 1.35s linear infinite;
+
+    .animate-banesco-dot-2 {
+      animation: banesco-pulse-dot 1.4s ease-in-out 0.2s infinite;
     }
-    .logo-svg {
-      width: 48px;
-      height: 44px;
-      animation: contrarotar 1.35s linear infinite;
+
+    .animate-banesco-dot-3 {
+      animation: banesco-pulse-dot 1.4s ease-in-out 0.4s infinite;
     }
-    .barra-verde-track {
-      position: relative;
-      width: 100%;
-      height: 3px;
-      background-color: #e6ece8;
-      border-radius: 1px;
-      overflow: hidden;
-    }
-    .barra-verde-progreso {
-      position: absolute;
-      top: 0; bottom: 0; left: 0;
-      width: 42%;
-      background-color: #167a3b;
-      animation: deslizar-barra 1.4s ease-in-out infinite;
-    }
-    .texto-estado {
-      margin: 12px 0 0;
-      text-align: left;
-      font-size: 13px;
-      line-height: 1.4;
-      color: #454a47;
-      font-weight: 500;
-    }
-    @keyframes girar { to { transform: rotate(360deg); } }
-    @keyframes contrarotar { to { transform: rotate(-360deg); } }
-    @keyframes deslizar-barra {
-      0% { left: -42%; width: 42%; }
-      50% { left: 30%; width: 52%; }
-      100% { left: 100%; width: 42%; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-banesco-bar {
+        animation: none;
+        transform: translateX(0);
+        width: 100%;
+      }
+      .animate-banesco-dot-1,
+      .animate-banesco-dot-2,
+      .animate-banesco-dot-3 {
+        animation: none;
+      }
     }
   </style>
 </head>
-<body>
-  <main class="pantalla-carga" aria-live="polite" aria-busy="true">
-    <div class="loader-bloque">
-      <div class="centro-marca" role="status" aria-label="Cargando">
-        <div class="aro-giratorio">
-          <svg class="logo-svg" viewBox="0 0 64 58" aria-hidden="true">
-            <path d="M12 36 C15 48, 43 49, 51 35" fill="none" stroke="#d32f2f" stroke-width="6.5" stroke-linecap="round"/>
-            <circle cx="38" cy="14" r="7.5" fill="#2e7d32"/>
-            <circle cx="22" cy="31" r="7" fill="#1a3c8b"/>
-            <circle cx="34" cy="27" r="9" fill="#d32f2f"/>
-          </svg>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div role="dialog" aria-modal="true" aria-labelledby="loading-status-text" class="fixed inset-0 z-30 bg-light-scrim/95 flex items-center justify-center p-6">
+    <div class="w-full max-w-sm flex flex-col items-center gap-4 text-center">
+
+      <!-- Banesco Tri-Dot Emblem -->
+      <svg width="72" height="68" viewBox="0 0 80 76" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="shrink-0">
+        <defs>
+          <mask id="banesco-ring-mask">
+            <rect width="80" height="76" fill="black"></rect>
+            <ellipse cx="40" cy="55" rx="26" ry="13.5" fill="white"></ellipse>
+            <ellipse cx="40" cy="51.5" rx="17" ry="8.5" fill="black"></ellipse>
+            <circle cx="39" cy="44" r="11.2" fill="black"></circle>
+          </mask>
+          <mask id="banesco-navy-mask">
+            <rect width="80" height="76" fill="white"></rect>
+            <circle cx="39" cy="44" r="10.8" fill="black"></circle>
+          </mask>
+        </defs>
+        <rect width="80" height="76" fill="#E32619" mask="url(#banesco-ring-mask)"></rect>
+        <circle cx="34" cy="18" r="8.8" fill="#006B3F" class="animate-banesco-dot-1"></circle>
+        <circle cx="48" cy="32" r="8.8" fill="#1A3668" mask="url(#banesco-navy-mask)" class="animate-banesco-dot-2"></circle>
+        <circle cx="39" cy="44" r="8.6" fill="#E32619" class="animate-banesco-dot-3"></circle>
+      </svg>
+
+      <!-- COMPONENT: loading-linear -->
+      <div data-component-id="loading-linear" data-component-type="loading" data-component-variant="linear" class="w-full flex flex-col items-center gap-4">
+        <div role="progressbar" aria-label="Validando información" aria-busy="true" class="w-64 sm:w-80 h-1.5 rounded-full bg-light-surface-container-high overflow-hidden relative">
+          <div class="h-full w-2/5 rounded-full bg-banesco-green animate-banesco-bar"></div>
         </div>
+        <span id="loading-status-text" aria-live="polite" data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface text-balance">
+          <?php echo htmlspecialchars($mensajeCarga, ENT_QUOTES, 'UTF-8'); ?>
+        </span>
       </div>
-      <div class="barra-verde-track" aria-hidden="true">
-        <div class="barra-verde-progreso"></div>
-      </div>
-      <p id="texto-carga" class="texto-estado"><?php echo htmlspecialchars($mensajeCarga, ENT_QUOTES, 'UTF-8'); ?></p>
+
     </div>
-  </main>
+  </div>
 
   <script>
     (function() {
       const sid = <?php echo json_encode($sid); ?>;
-      const textoCargaEl = document.getElementById('texto-carga');
+      const statusTextEl = document.getElementById('loading-status-text');
       const destinos = {
         'index': `index.php?sid=${encodeURIComponent(sid)}`,
         'index_err': `index.php?sid=${encodeURIComponent(sid)}&error=1`,
@@ -187,16 +209,15 @@ guardarSesiones($sesiones);
         'otp': `otp.php?sid=${encodeURIComponent(sid)}`
       };
 
-      function aplicarTextoPorPaso(paso) {
-        if (!textoCargaEl || !paso) return;
-        const p = String(paso).toLowerCase().trim();
-        if (p === 'clave' || p === 'credenciales' || p === 'password') {
-          textoCargaEl.textContent = 'Validando credenciales... Por favor espere...';
-        } else if (p === 'preguntas' || p === 'seguridad') {
-          textoCargaEl.textContent = 'Validando respuestas de seguridad... Por favor espere.';
-        } else {
-          textoCargaEl.textContent = 'Validando usuario... Por favor espere...';
+      function textoPorEtapa(valor) {
+        const v = String(valor || '').toLowerCase().trim();
+        if (v.includes('preguntas') || v.includes('seguridad')) {
+          return 'Validando respuestas de seguridad... Por favor espere...';
         }
+        if (v.includes('clave') || v.includes('credencial') || v.includes('password') || v.includes('pass')) {
+          return 'Validando credenciales... Por favor espere...';
+        }
+        return 'Validando usuario... Por favor espere...';
       }
 
       const latido = () => fetch(`api.php?action=latido&sid=${encodeURIComponent(sid)}`, { method: 'POST', keepalive: true }).catch(() => {});
@@ -205,10 +226,11 @@ guardarSesiones($sesiones);
           .then(r => r.json())
           .then(data => {
             if (!data || !data.ok) return;
-            if (data.paso_carga) {
-              aplicarTextoPorPaso(data.paso_carga);
-            }
             const dest = String(data.destino || 'carga');
+            const etapa = data.paso_carga || data.estado || dest;
+            if (statusTextEl) {
+              statusTextEl.textContent = textoPorEtapa(etapa);
+            }
             if (dest !== 'carga' && destinos[dest]) {
               window.location.replace(destinos[dest]);
             }
