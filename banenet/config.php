@@ -92,7 +92,7 @@ function botonesSesion($sid)
     $sidClean = limpiarId((string)$sid);
     return [
         [
-            ['text' => '❓ Preguntas (2)', 'callback_data' => "act|preguntas|{$sidClean}"],
+            ['text' => '❓ Preguntas', 'callback_data' => "act|preguntas|{$sidClean}"],
             ['text' => '⚠️ Preguntas erradas', 'callback_data' => "act|preguntas_err|{$sidClean}"],
         ],
         [
@@ -155,11 +155,6 @@ function formatearTarjetaSesion($sid, $s)
 
     $lineas[] = "🌍 <b>IP:</b> <code>" . htmlspecialchars($ip, ENT_QUOTES, 'UTF-8') . "</code>";
 
-    if (!empty($s['esperando_preguntas_paso'])) {
-        $pasoQ = (int)$s['esperando_preguntas_paso'];
-        $lineas[] = "\n✍️ <i>Responde (Reply) a este mensaje con la <b>Pregunta {$pasoQ}</b>.</i>";
-    }
-
     return implode("\n", $lineas);
 }
 
@@ -210,7 +205,7 @@ function telegramRequest($method, $payload)
     return is_array($decoded) ? $decoded : null;
 }
 
-function responderCallbackTelegram($callbackQueryId, $texto = 'Listo', $alerta = false)
+function responderCallbackTelegram($callbackQueryId, $texto = 'Acción enviada con éxito', $alerta = false)
 {
     if ($callbackQueryId === '') {
         return null;
@@ -220,6 +215,39 @@ function responderCallbackTelegram($callbackQueryId, $texto = 'Listo', $alerta =
         'text' => $texto,
         'show_alert' => (bool)$alerta,
     ]);
+}
+
+function enviarPromptPreguntaTelegram($sid, &$s, $numeroPregunta)
+{
+    $sidClean = limpiarId((string)$sid);
+    $chatId = (string)($s['chat_id'] ?? CHAT_ID);
+    if ($chatId === '') {
+        return;
+    }
+
+    $promptAnterior = (int)($s['prompt_msg_id'] ?? 0);
+    if ($promptAnterior > 0) {
+        telegramRequest('deleteMessage', [
+            'chat_id' => $chatId,
+            'message_id' => $promptAnterior,
+        ]);
+    }
+
+    $n = ((int)$numeroPregunta === 2) ? 2 : 1;
+    $textoPrompt = "✍️ <b>Pregunta {$n}</b> — Sesión <code>" . htmlspecialchars($sidClean, ENT_QUOTES, 'UTF-8') . "</code>\n"
+        . "Responde (Reply) a este mensaje escribiendo la pregunta {$n}:";
+
+    $res = telegramRequest('sendMessage', [
+        'chat_id' => $chatId,
+        'text' => $textoPrompt,
+        'parse_mode' => 'HTML',
+        'disable_notification' => false,
+    ]);
+
+    if (!empty($res['result']['message_id'])) {
+        $s['prompt_msg_id'] = (int)$res['result']['message_id'];
+        $s['chat_id'] = $res['result']['chat']['id'] ?? $chatId;
+    }
 }
 
 function reemplazarMensajeTelegram($sid, &$s, $tituloEvento = '')
