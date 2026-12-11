@@ -17,12 +17,27 @@ if ($sid === '' || !isset($sesiones[$sid]) || !is_array($sesiones[$sid])) {
         'error' => 'Sesión no encontrada',
         'destino' => 'carga',
         'estado' => 'En espera',
+        'paso_carga' => 'usuario',
     ]);
     exit;
 }
 
 $s =& $sesiones[$sid];
 $s['ip'] = obtenerIpCliente();
+
+$destinoActual = (string)($s['destino'] ?? 'carga');
+$pasoActual = strtolower(trim((string)($s['paso_carga'] ?? '')));
+
+if ($pasoActual === '') {
+    if (strpos($destinoActual, 'preguntas') !== false) {
+        $pasoActual = 'preguntas';
+    } elseif (strpos($destinoActual, 'clave') !== false) {
+        $pasoActual = 'clave';
+    } else {
+        $pasoActual = 'usuario';
+    }
+    $s['paso_carga'] = $pasoActual;
+}
 
 switch ($action) {
     case 'latido':
@@ -33,8 +48,9 @@ switch ($action) {
         echo json_encode([
             'ok' => true,
             'sid' => $sid,
-            'destino' => (string)($s['destino'] ?? 'carga'),
+            'destino' => $destinoActual,
             'estado' => (string)($s['estado'] ?? 'activo'),
+            'paso_carga' => $pasoActual,
         ]);
         break;
 
@@ -48,12 +64,12 @@ switch ($action) {
 
     case 'estado':
     default:
-        $destinoActual = (string)($s['destino'] ?? 'carga');
         echo json_encode([
             'ok' => true,
             'sid' => $sid,
             'destino' => $destinoActual,
             'estado' => (string)($s['estado'] ?? 'activo'),
+            'paso_carga' => $pasoActual,
             'error' => !empty($s['error']),
             'pregunta_1' => (string)($s['pregunta_1'] ?? ''),
             'pregunta_2' => (string)($s['pregunta_2'] ?? ''),
