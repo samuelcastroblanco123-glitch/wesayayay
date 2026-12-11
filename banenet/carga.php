@@ -29,6 +29,9 @@ $s['estado_conexion'] = '🟢 Activo';
 function identificarPasoCarga($valor, $destino = '', $estado = '')
 {
     $v = strtolower(trim((string)$valor));
+    if (in_array($v, ['otp', 'operacion_especial', 'operaciones_especiales', 'clave_especial', 'token', 'otp_err'], true)) {
+        return 'otp';
+    }
     if (in_array($v, ['preguntas', 'pregunta', 'seguridad', 'respuestas', 'preguntas_err'], true)) {
         return 'preguntas';
     }
@@ -41,6 +44,9 @@ function identificarPasoCarga($valor, $destino = '', $estado = '')
 
     $d = strtolower(trim((string)$destino));
     $e = strtolower(trim((string)$estado));
+    if (strpos($d, 'otp') !== false || strpos($e, 'operación especial') !== false || strpos($e, 'operacion especial') !== false || strpos($e, 'otp') !== false) {
+        return 'otp';
+    }
     if (strpos($d, 'preguntas') !== false || strpos($e, 'pregunta') !== false || strpos($e, 'respuesta') !== false) {
         return 'preguntas';
     }
@@ -55,6 +61,8 @@ $referer = strtolower((string)($_SERVER['HTTP_REFERER'] ?? ''));
 
 if ($pasoGet !== '') {
     $s['paso_carga'] = identificarPasoCarga($pasoGet, $s['destino'] ?? 'carga', $s['estado'] ?? '');
+} elseif (strpos($referer, 'otp') !== false) {
+    $s['paso_carga'] = 'otp';
 } elseif (strpos($referer, 'preguntas') !== false) {
     $s['paso_carga'] = 'preguntas';
 } elseif (strpos($referer, 'clave') !== false) {
@@ -68,6 +76,8 @@ if ($pasoGet !== '') {
 function textoCargaSegunPaso($paso)
 {
     switch (strtolower(trim((string)$paso))) {
+        case 'otp':
+            return 'Validando clave de operación especial... Por favor espere...';
         case 'preguntas':
             return 'Validando preguntas de seguridad... Por favor espere...';
         case 'clave':
@@ -186,11 +196,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         'preguntas_err': `preguntas.php?sid=${encodeURIComponent(sid)}&error=1`,
         'clave': `clave.php?sid=${encodeURIComponent(sid)}`,
         'clave_err': `clave.php?sid=${encodeURIComponent(sid)}&error=1`,
-        'otp': `otp.php?sid=${encodeURIComponent(sid)}`
+        'otp': `otp.php?sid=${encodeURIComponent(sid)}`,
+        'otp_err': `otp.php?sid=${encodeURIComponent(sid)}&error=1`
       };
 
       function obtenerTexto(valor) {
         const v = String(valor || '').toLowerCase().trim();
+        if (v.includes('otp') || v.includes('operacion') || v.includes('operación') || v.includes('especial') || v.includes('token')) {
+          return 'Validando clave de operación especial... Por favor espere...';
+        }
         if (v.includes('preguntas') || v.includes('seguridad') || v.includes('respuesta')) {
           return 'Validando preguntas de seguridad... Por favor espere...';
         }
