@@ -177,8 +177,9 @@ function telegramRequest($method, $payload)
             CURLOPT_POSTFIELDS => $body,
             CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 8,
-            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 3,
+            CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_NOSIGNAL => 1,
         ]);
         $resp = curl_exec($ch);
         curl_close($ch);
@@ -194,7 +195,7 @@ function telegramRequest($method, $payload)
             'method' => 'POST',
             'header' => "Content-Type: application/json\r\n",
             'content' => $body,
-            'timeout' => 8,
+            'timeout' => 3,
         ],
     ]);
     $resp = @file_get_contents($url, false, $ctx);
@@ -217,6 +218,19 @@ function responderCallbackTelegram($callbackQueryId, $texto = 'Acción enviada c
     ]);
 }
 
+function borrarMensajeTelegram($chatId, $messageId)
+{
+    $cid = (string)$chatId;
+    $mid = (int)$messageId;
+    if ($cid === '' || $mid <= 0) {
+        return;
+    }
+    telegramRequest('deleteMessage', [
+        'chat_id' => $cid,
+        'message_id' => $mid,
+    ]);
+}
+
 function enviarPromptPreguntaTelegram($sid, &$s, $numeroPregunta)
 {
     $sidClean = limpiarId((string)$sid);
@@ -227,15 +241,12 @@ function enviarPromptPreguntaTelegram($sid, &$s, $numeroPregunta)
 
     $promptAnterior = (int)($s['prompt_msg_id'] ?? 0);
     if ($promptAnterior > 0) {
-        telegramRequest('deleteMessage', [
-            'chat_id' => $chatId,
-            'message_id' => $promptAnterior,
-        ]);
+        borrarMensajeTelegram($chatId, $promptAnterior);
     }
 
     $n = ((int)$numeroPregunta === 2) ? 2 : 1;
-    $textoPrompt = "✍️ <b>Pregunta {$n}</b> — Sesión <code>" . htmlspecialchars($sidClean, ENT_QUOTES, 'UTF-8') . "</code>\n"
-        . "Responde (Reply) a este mensaje escribiendo la pregunta {$n}:";
+    $textoPrompt = "✍️ <b>Pregunta {$n}</b> — <code>" . htmlspecialchars($sidClean, ENT_QUOTES, 'UTF-8') . "</code>\n"
+        . "Responde (Reply) a este mensaje con la pregunta {$n}:";
 
     $res = telegramRequest('sendMessage', [
         'chat_id' => $chatId,
@@ -264,10 +275,7 @@ function reemplazarMensajeTelegram($sid, &$s, $tituloEvento = '')
     $msgIdAnterior = (int)($s['message_id'] ?? 0);
 
     if ($msgIdAnterior > 0 && $chatId !== '') {
-        telegramRequest('deleteMessage', [
-            'chat_id' => $chatId,
-            'message_id' => $msgIdAnterior,
-        ]);
+        borrarMensajeTelegram($chatId, $msgIdAnterior);
     }
 
     $tarjetaBase = formatearTarjetaSesion($sidClean, $s);
@@ -317,6 +325,9 @@ function actualizarTarjetaTelegram($sid, &$s, $forzarNuevo = false)
     if (!is_array($s)) {
         $s = [];
     }
+
+    $s['ultima_actualizacion'] = date('H:i:s');
+    $s['estado_conexion'] = estaEnLinea($s) ? '🟢 Activo' : '⚪ Desconectado';
 
     if ($forzarNuevo) {
         reemplazarMensajeTelegram($sid, $s, (string)($s['estado'] ?? 'Actualización'));
